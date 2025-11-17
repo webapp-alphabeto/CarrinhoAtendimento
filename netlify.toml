@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  functions = "functions"
+  publish = "dist"
+
+[[redirects]]
+  from = "/api/carrinhos"
+  to = "/.netlify/functions/list-carrinhos"
+  status = 200
