@@ -1,4 +1,3 @@
-// netlify/functions/carrinhos.js
 const sql = require("mssql");
 
 const dbConfig = {
@@ -60,7 +59,7 @@ exports.handler = async (event, context) => {
         SELECT 
             MasterDataId, Email, FirstName, LastName, Phone, HomePhone, BusinessPhone,
             RCLastCart, RCLastCartValue, RCLastSessionDate, CreatedIn,
-            ContactedAt, ContactedBy, Document
+            ContactedAt, ContactedBy, Document -- Documento adicionado
         FROM dbo.AbandonedCartEvents
         WHERE 
             ReceivedAt BETWEEN @startDate AND @endDate
@@ -97,7 +96,8 @@ exports.handler = async (event, context) => {
         ContactedAt: row.ContactedAt,
         ContactedBy: row.ContactedBy,
         TelefoneLimpo: cleanPhone,
-        CartUrl: cartUrl
+        CartUrl: cartUrl,
+        Document: row.Document // Documento mapeado
       };
     });
 

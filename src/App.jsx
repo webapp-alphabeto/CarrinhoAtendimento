@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+// Importações de utilitários
 import { normalizePhoneForWa, buildWhatsappLink, useDebounced, playDing, getLocalDate } from "./utils/helpers";
 
+// Importações de componentes (mantendo a estrutura original)
 import StatsCards from "./components/StatsCards";
 import Filters from "./components/Filters";
 import CartTable from "./components/CartTable";
@@ -12,6 +14,9 @@ const OPERATOR_LOCAL_KEY = "painel_operador_v2";
 function getStoredOperator() {
   try { return JSON.parse(localStorage.getItem(OPERATOR_LOCAL_KEY)); } catch { return null; }
 }
+
+// A função convertToCSV NÃO é mais necessária aqui, pois foi movida para CartTable.js
+// A função handleExport NÃO é mais necessária aqui
 
 export default function App() {
   // --- Estados ---
@@ -70,9 +75,10 @@ export default function App() {
 
   useEffect(() => {
     carregarCarrinhos();
+    if(autoRefreshTimerRef.current) clearInterval(autoRefreshTimerRef.current); 
     autoRefreshTimerRef.current = setInterval(() => carregarCarrinhos(false), 300_000);
     return () => clearInterval(autoRefreshTimerRef.current);
-  }, []); 
+  }, [dateFrom, dateTo]); 
 
   const filtrados = useMemo(() => {
     const termo = (debouncedSearch || "").trim().toLowerCase();
@@ -80,7 +86,8 @@ export default function App() {
       if (termo) {
         const nome = `${r?.FirstName || ""} ${r?.LastName || ""}`.toLowerCase();
         const email = (r?.Email || "").toLowerCase();
-        if (!nome.includes(termo) && !email.includes(termo)) return false;
+        const doc = (r?.Document || "").toLowerCase(); 
+        if (!nome.includes(termo) && !email.includes(termo) && !doc.includes(termo)) return false;
       }
       if (minValue && (Number(r?.RCLastCartValue || 0) < Number(minValue))) return false;
       if (onlyWithCart && !r?.CartUrl) return false;
@@ -96,7 +103,9 @@ export default function App() {
         let va = a[key], vb = b[key];
         if(key === "Valor") { va = Number(a.RCLastCartValue||0); vb = Number(b.RCLastCartValue||0); }
         else if(key === "UltimaSessao") { va = new Date(a.RCLastSessionDate||a.CreatedIn).getTime(); vb = new Date(b.RCLastSessionDate||b.CreatedIn).getTime(); }
-        else { va = (va||"").toString().toLowerCase(); vb = (vb||"").toString().toLowerCase(); }
+        else if(key === "Document") { va = (a.Document||"").toString().toLowerCase(); vb = (b.Document||"").toString().toLowerCase(); }
+        else { va = (a[key]||"").toString().toLowerCase(); vb = (b[key]||"").toString().toLowerCase(); } 
+        
         if (va < vb) return -1 * dir;
         if (va > vb) return 1 * dir;
         return 0;
@@ -131,7 +140,7 @@ export default function App() {
   };
   const logout = () => { localStorage.removeItem(OPERATOR_LOCAL_KEY); setOperator(null); };
   const askPermission = () => { if("Notification" in window) Notification.requestPermission(); };
-
+  
   const stats = useMemo(() => {
     const total = carrinhos.length;
     const withCart = carrinhos.filter(c => c?.CartUrl).length;
@@ -157,26 +166,24 @@ export default function App() {
       top: 0, 
       zIndex: 100, 
       boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-      boxSizing: "border-box" // Garante que o padding não estoure a largura
+      boxSizing: "border-box" 
     },
     brand: { fontSize: 18, fontWeight: 700, color: theme.colors.primary, display: "flex", alignItems: "center", gap: 10, whiteSpace: "nowrap" },
     
-    // Container PRINCIPAL corrigido
     container: { 
       width: "100%",
-      minHeight: "calc(100vh - 70px)", // Altura total menos o header
+      minHeight: "calc(100vh - 70px)", 
       boxSizing: "border-box",
-      padding: "20px", // Espaço nas bordas
+      padding: "20px", 
       display: "flex",
       flexDirection: "column",
-      alignItems: "stretch" // Força os filhos a esticarem
+      alignItems: "stretch" 
     },
     userArea: { display: "flex", alignItems: "center", gap: 16, marginLeft: "auto" },
     primaryBtn: { background: theme.colors.primary, color: "white", border: "none", padding: "8px 16px", borderRadius: 8, cursor: "pointer", fontWeight: 600, fontSize: 14, display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" },
     
-    // Wrapper da tabela corrigido para esticar
     tableWrapper: {
-      flex: 1, // Ocupa o espaço restante verticalmente
+      flex: 1, 
       width: "100%", 
       display: "flex", 
       flexDirection: "column",
@@ -205,6 +212,8 @@ export default function App() {
              <span>Alphabeto Recovery</span>
           </div>
           <div style={s.userArea}>
+            {/* O BOTÃO DE EXPORTAR TODOS OS DADOS FOI REMOVIDO DAQUI */}
+            
             {operator ? (
               <div style={{textAlign: "right", lineHeight: 1.2}}>
                 <div style={{fontSize: 13, fontWeight: 600, color: theme.colors.primary}}>{operator.name}</div>
@@ -242,6 +251,7 @@ export default function App() {
                 handleCopy={handleCopy} handleOpenWhatsApp={handleOpenWhatsApp} markAsContacted={markAsContacted}
                 operator={operator}
                 currentPage={currentPage} setCurrentPage={setCurrentPage} itemsPerPage={itemsPerPage} setItemsPerPage={setItemsPerPage}
+                setToast={setToast} // PASSANDO A FUNÇÃO setToast PARA O CARTTABLE
              />
           </div>
           
